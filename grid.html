@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3A2C51">
+  <title>Task Grid</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #3A2C51; color: #ececec; font-family: 'Open Sans', system-ui, sans-serif; }
+    main { max-width: 560px; margin: 0 auto; padding: 24px 12px; }
+    h1 { text-align: center; margin: 0 0 24px; }
+    .summary { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    progress { width: 100%; height: 8px; display: block; margin-bottom: 20px; accent-color: #65b78c; border: 0; background: #23232e; border-radius: 8px; overflow: hidden; }
+    progress::-webkit-progress-bar { background: #23232e; }
+    progress::-webkit-progress-value { background: #65b78c; }
+    progress::-moz-progress-bar { background: #65b78c; }
+    #grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+    .cell { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid transparent; border-radius: 5px; background: #23232e; color: #b6b6b6; font: inherit; font-size: clamp(10px, 3vw, 15px); cursor: pointer; touch-action: manipulation; }
+    .cell[aria-pressed="true"] { background: #31845b; color: white; }
+    .cell:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+    #status { text-align: center; font-size: 13px; color: #ececec; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Task Grid</h1>
+    <div class="summary"><span id="count">0 / 100 completed</span><span id="percent">0%</span></div>
+    <progress id="progress" value="0" max="100" aria-label="Tasks completed"></progress>
+    <div id="grid" role="group" aria-label="100 tasks"></div>
+    <p id="status" role="status">Progress saved automatically on this browser.</p>
+  </main>
+  <script>
+    const TOTAL = 100;
+    const STORAGE_KEY = 'task-grid-10x10-v1:' + location.pathname;
+    const grid = document.getElementById('grid');
+    const status = document.getElementById('status');
+    let completed = Array(TOTAL).fill(false);
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(saved) && saved.length === TOTAL && saved.every(v => typeof v === 'boolean')) completed = saved;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
+    } catch (error) {
+      status.textContent = 'Saved progress could not be loaded or storage is unavailable.';
+    }
+    function updateProgress() {
+      const count = completed.filter(Boolean).length;
+      document.getElementById('count').textContent = `${count} / ${TOTAL} completed`;
+      document.getElementById('percent').textContent = `${count}%`;
+      document.getElementById('progress').value = count;
+    }
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
+        status.textContent = 'Progress saved automatically on this browser.';
+      } catch (error) {
+        status.textContent = 'Unable to save progress. Browser storage may be blocked.';
+      }
+    }
+    for (let i = 0; i < TOTAL; i++) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'cell';
+      cell.textContent = i + 1;
+      cell.setAttribute('aria-label', `Task ${i + 1}`);
+      cell.setAttribute('aria-pressed', String(completed[i]));
+      cell.addEventListener('click', () => {
+        completed[i] = !completed[i];
+        cell.setAttribute('aria-pressed', String(completed[i]));
+        saveProgress();
+        updateProgress();
+      });
+      grid.appendChild(cell);
+    }
+    updateProgress();
+  </script>
+</body>
+</html>
